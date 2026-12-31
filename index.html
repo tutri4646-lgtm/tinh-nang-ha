@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tính lực căng cáp nâng</title>
+<style>
+:root{--bg:#f3f5f6;--card:#fff;--ink:#17242d;--mut:#54636e;--line:#cfd7dc;--acc:#0b5c86;--ok:#17693a;--okb:#e2f2e8;--warn:#7d4e00;--warnb:#fdf0d5;--bad:#a61f1f;--badb:#fbe5e5}
+@media(prefers-color-scheme:dark){:root{--bg:#10181d;--card:#19242b;--ink:#e6edf1;--mut:#a3b2bc;--line:#35454f;--acc:#6cc0ea;--ok:#86d9a5;--okb:#173524;--warn:#f1c475;--warnb:#3a2c10;--bad:#ff9c9c;--badb:#431d1d}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",Roboto,sans-serif}
+main{max-width:1080px;margin:auto;padding:24px 16px 48px}
+h1{font-size:1.7rem;line-height:1.2;margin:0 0 4px}
+h2{font-size:1.1rem;margin:0 0 12px}
+p{margin:0 0 12px}.mut{color:var(--mut)}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:start;margin-top:20px}
+@media(max-width:800px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:16px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:4px 12px;align-items:center;margin-bottom:12px}
+.f.wide{grid-template-columns:minmax(0,1fr)}
+.f small{color:var(--mut);display:block;line-height:1.35}
+input,select{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--mut);border-radius:5px;padding:8px}
+input{text-align:right;font-variant-numeric:tabular-nums}
+input.bad{border:2px solid var(--bad)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.big{font-size:2.5rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.msg{border-radius:6px;padding:10px 12px;margin:10px 0 0}
+.ok{background:var(--okb);color:var(--ok)}.warn{background:var(--warnb);color:var(--warn)}.no{background:var(--badb);color:var(--bad)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:.87rem;color:var(--mut);font-weight:600}
+th:first-child,td:first-child{text-align:left}
+tr.max td{font-weight:700;color:var(--acc)}
+svg{display:block;width:100%;height:auto;max-height:310px}
+svg text{fill:var(--ink);font-size:13px}
+ol,ul{padding-left:22px;margin:0}li{margin-bottom:9px}
+.eq{font-family:ui-monospace,Consolas,monospace;font-size:.92rem;overflow-wrap:anywhere}
+button{font:inherit;color:var(--acc);background:none;border:1px solid var(--acc);border-radius:5px;padding:8px 14px;margin-bottom:16px;cursor:pointer}
+@media print{:root{--bg:#fff;--card:#fff;--ink:#000;--mut:#444}button{display:none}.card{break-inside:avoid}}
+</style>
+</head>
+<body><main>
+<h1>Tính lực căng cáp nâng</h1>
+<p class="mut">Nâng bằng một móc, móc nằm thẳng trên trọng tâm. Góc cáp đo so với phương ngang.</p>
+<div class="grid">
+<form id="form" onsubmit="return false">
+ <section class="card"><h2>1. Tải trọng</h2>
+  <div class="f"><label for="W">Trọng lượng vật nâng (tấn)</label><input id="W" inputmode="decimal" value="10"></div>
+  <div class="f"><label for="kw">Hệ số dự phòng trọng lượng<small>Vật đã cân: gần 1,00. Tính từ bản vẽ: lấy cao hơn</small></label><input id="kw" inputmode="decimal" value="1.05"></div>
+  <div class="f"><label for="Wr">Trọng lượng phụ kiện dưới móc (tấn)<small>Cáp, maní, dầm nâng</small></label><input id="Wr" inputmode="decimal" value="0.2"></div>
+  <div class="f"><label for="daf">Hệ số động DAF<small>Theo quy định dự án. Ngoài biển thường cao hơn</small></label><input id="daf" inputmode="decimal" value="1.10"></div>
+ </section>
+ <section class="card"><h2>2. Bố trí cáp</h2>
+  <div class="f"><label for="n">Số nhánh cáp</label><select id="n"><option>1</option><option>2</option><option>3</option><option selected>4</option></select></div>
+  <div class="f wide" data-s="mode"><label for="mode">Thông số hình học đã biết</label><select id="mode"><option value="H">Chiều cao từ điểm móc đến mặt phẳng tai cẩu</option><option value="L">Chiều dài cáp (các nhánh bằng nhau)</option><option value="A">Góc cáp so với phương ngang</option></select></div>
+  <div class="f" data-s="Lx"><label for="Lx">Khoảng cách tai cẩu Lx (m)</label><input id="Lx" inputmode="decimal" value="4"></div>
+  <div class="f" data-s="Ly"><label for="Ly">Khoảng cách tai cẩu Ly (m)</label><input id="Ly" inputmode="decimal" value="3"></div>
+  <div class="f" data-s="R"><label for="R">Bán kính từ tâm đến tai cẩu (m)<small>3 tai cẩu cách đều 120°</small></label><input id="R" inputmode="decimal" value="2"></div>
+  <div class="f" data-s="H"><label for="H">Chiều cao móc H (m)</label><input id="H" inputmode="decimal" value="4"></div>
+  <div class="f" data-s="L"><label for="L">Chiều dài mỗi nhánh cáp (m)</label><input id="L" inputmode="decimal" value="5"></div>
+  <div class="f" data-s="A"><label for="A">Góc cáp θ (độ)</label><input id="A" inputmode="decimal" value="60"></div>
+  <div class="f" data-s="ex"><label for="ex">Lệch trọng tâm theo Lx (m)<small>Dương: về phía tai 2 (và 3)</small></label><input id="ex" inputmode="decimal" value="0"></div>
+  <div class="f" data-s="ey"><label for="ey">Lệch trọng tâm theo Ly (m)<small>Dương: về phía tai 3, 4</small></label><input id="ey" inputmode="decimal" value="0"></div>
+  <div class="f wide" data-s="k"><label for="k">Phân bố tải của 4 nhánh<small>Vật cứng và cáp dài ngắn khác nhau chút ít làm tải dồn vào một số nhánh</small></label><select id="k"><option value="2">Chỉ 2 nhánh chéo chịu tải (an toàn nhất), k = 2,00</option><option value="1.3333333333333333">Coi như 3 nhánh chịu tải, k = 1,33</option><option value="1.25">Hệ số lệch tải, k = 1,25</option><option value="1">4 nhánh chịu đều (có cơ cấu cân bằng), k = 1,00</option></select></div>
+ </section>
+ <section class="card"><h2>3. Cáp định dùng</h2>
+  <div class="f wide"><label for="cap">Cách nhập khả năng chịu tải của một nhánh</label><select id="cap"><option value="0">Chưa chọn cáp</option><option value="W">Tải trọng làm việc WLL</option><option value="M">Lực kéo đứt MBL và hệ số an toàn</option></select></div>
+  <div class="f" data-s="wll"><label for="wll">WLL một nhánh, kéo thẳng (tấn)</label><input id="wll" inputmode="decimal" value="8"></div>
+  <div class="f" data-s="mbl"><label for="mbl">Lực kéo đứt MBL (kN)</label><input id="mbl" inputmode="decimal" value="400"></div>
+  <div class="f" data-s="sf"><label for="sf">Hệ số an toàn<small>Theo tiêu chuẩn áp dụng</small></label><input id="sf" inputmode="decimal" value="5"></div>
+  <div class="f" data-s="eta"><label for="eta">Hiệu suất đầu cáp η<small>Theo chứng chỉ của nhà sản xuất</small></label><input id="eta" inputmode="decimal" value="0.9"></div>
+ </section>
+</form>
+<div>
+ <section class="card" aria-live="polite"><h2>Lực căng lớn nhất một nhánh</h2><div id="res"></div></section>
+ <div id="more">
+ <section class="card"><h2>Sơ đồ nhìn ngang</h2><div id="dia"></div></section>
+ <section class="card"><h2>Từng nhánh</h2><div class="scroll" id="tab"></div></section>
+ <section class="card"><h2>Các bước tính</h2><ol id="steps"></ol></section>
+ </div>
+ <button type="button" onclick="window.print()">In hoặc lưu PDF</button>
+</div>
+</div>
+<section class="card"><h2>Phạm vi áp dụng</h2><ul>
+<li>Vật cứng, một móc, các tai cẩu cùng cao độ. Không dùng cho nâng hai cẩu, lật vật hoặc tai cẩu lệch cao độ.</li>
+<li>DAF đã nằm trong lực căng, và lực căng đó được so trực tiếp với WLL.</li>
+<li>Chưa xét giảm tải khi cáp quấn thòng lọng, uốn quanh cạnh hoặc chốt nhỏ, nhiệt độ cao, mòn hỏng.</li>
+<li>Bộ cáp nhiều nhánh thường ghi WLL cho cả bộ theo góc. Ở đây phải nhập WLL của một nhánh kéo thẳng.</li>
+<li>Kết quả để tính sơ bộ. Kỹ sư có thẩm quyền phải kiểm tra trước khi nâng.</li>
+</ul></section>
+</main>
+<script>
+const G=9.80665, RAD=Math.PI/180;
+// Hàm tính thuần: đơn vị tấn, mét, độ
+function calc(i){
+  const n=i.n, F=(i.W*i.kw+i.Wr)*i.daf, k=n===4?i.k:1;
+  let p, H, hs;
+  if(n===1) p=[[0,0,1]];
+  else if(i.mode==='A') p=Array.from({length:n},()=>[1,0,1/n]);
+  else if(n===3) p=[0,1,2].map(j=>[i.R*Math.cos(j*120*RAD),i.R*Math.sin(j*120*RAD),1/3]);
+  else{
+    const ex=i.mode==='H'?i.ex:0, ey=i.mode==='H'&&n===4?i.ey:0;
+    if(Math.abs(ex)>=i.Lx/2||(n===4&&Math.abs(ey)>=i.Ly/2)) return {err:'Trọng tâm nằm ngoài vùng tai cẩu: vật sẽ lật. Kiểm tra lại độ lệch trọng tâm.'};
+    const a=.5+ex/i.Lx;
+    if(n===2) p=[[-i.Lx/2-ex,0,1-a],[i.Lx/2-ex,0,a]];
+    else{const b=.5+ey/i.Ly,x0=-i.Lx/2-ex,x1=i.Lx/2-ex,y0=-i.Ly/2-ey,y1=i.Ly/2-ey;
+      p=[[x0,y0,(1-a)*(1-b)],[x1,y0,a*(1-b)],[x1,y1,a*b],[x0,y1,(1-a)*b]];}
+  }
+  hs=p.map(q=>Math.hypot(q[0],q[1]));
+  if(n===1) H=1;
+  else if(i.mode==='A') H=Math.tan(i.A*RAD);
+  else if(i.mode==='L'){ if(i.L<=hs[0]) return {err:'Cáp quá ngắn: chiều dài phải lớn hơn '+hs[0].toFixed(2).replace('.',',')+' m.'}; H=Math.sqrt(i.L*i.L-hs[0]*hs[0]); }
+  else H=i.H;
+  const legs=p.map((q,j)=>{const len=Math.hypot(hs[j],H),s=H/len,V=F*q[2]*k;return{x:q[0],h:hs[j],share:q[2],len,ang:Math.asin(Math.min(1,s))/RAD,V,T:V/s,C:V*hs[j]/H}});
+  let m=0; legs.forEach((l,j)=>{if(l.T>legs[m].T+1e-9)m=j});
+  const cap=i.cap==='W'?i.wll:i.cap==='M'?i.mbl*i.eta/i.sf/G:null;
+  return {F,k,H,legs,m,T:legs[m].T,minAng:Math.min(...legs.map(l=>l.ang)),cap,util:cap?legs[m].T/cap:null};
+}
+if(typeof document!=='undefined'){
+const $=s=>document.getElementById(s), f=(x,d=2)=>x.toFixed(d).replace('.',','), up=(x,d)=>Math.ceil(x*10**d-1e-7)/10**d;
+const shown=()=>{const n=+$('n').value,m=$('mode').value,c=$('cap').value,s=new Set();
+  if(n>1){s.add('mode').add(m); if(m!=='A'){if(n===3)s.add('R');else{s.add('Lx');if(n===4)s.add('Ly')}} if(m==='H'&&n!==3){s.add('ex');if(n===4)s.add('ey')}}
+  if(n===4)s.add('k'); if(c==='W')s.add('wll'); if(c==='M')s.add('mbl').add('sf').add('eta'); return s};
+function read(){
+  const s=shown(), i={n:+$('n').value,mode:$('mode').value,k:+$('k').value,cap:$('cap').value}, bad=[];
+  document.querySelectorAll('[data-s]').forEach(e=>e.hidden=!s.has(e.dataset.s));
+  document.querySelectorAll('input').forEach(e=>{
+    const use=!e.closest('[data-s]')||s.has(e.id), t=e.value.trim().replace(',','.'), v=/^-?\d*\.?\d+$|^-?\d+\.$/.test(t)?parseFloat(t):NaN;
+    let ok=!isNaN(v);
+    if(['ex','ey'].includes(e.id)){} else if(e.id==='Wr') ok=ok&&v>=0;
+    else if(['kw','daf','sf'].includes(e.id)) ok=ok&&v>=1;
+    else if(e.id==='eta') ok=ok&&v>0&&v<=1;
+    else if(e.id==='A') ok=ok&&v>0&&v<90;
+    else ok=ok&&v>0;
+    e.classList.toggle('bad',use&&!ok); e.setAttribute('aria-invalid',use&&!ok);
+    if(use&&!ok) bad.push(e.labels[0].firstChild.textContent.trim());
+    i[e.id]=v;
+  });
+  return {i,bad};
+}
+function draw(i,r){
+  const n=i.n; let xs=n===1?[0]:n===3||i.mode==='A'?[-r.legs[0].h,r.legs[0].h]:[r.legs[0].x,r.legs[1].x];
+  const lo=Math.min(...xs,0),hi=Math.max(...xs,0),sc=Math.min(280/Math.max(hi-lo,.01),165/r.H);
+  const cx=210-(lo+hi)/2*sc,y0=225,yh=y0-r.H*sc,X=x=>cx+x*sc,a=X(lo)-(n===1?50:22),b=X(hi)+(n===1?50:22);
+  let o=`<svg viewBox="0 0 420 300" role="img" aria-label="Sơ đồ cáp nhìn ngang">`;
+  o+=`<rect x="${a}" y="${y0}" width="${b-a}" height="38" fill="var(--bg)" stroke="var(--mut)" stroke-width="1.5"/>`;
+  o+=`<line x1="${cx}" y1="${yh}" x2="${cx}" y2="${y0+19}" stroke="var(--mut)" stroke-dasharray="5 4"/>`;
+  xs.forEach(x=>o+=`<line x1="${cx}" y1="${yh}" x2="${X(x)}" y2="${y0}" stroke="var(--acc)" stroke-width="3.5"/><circle cx="${X(x)}" cy="${y0}" r="5" fill="var(--ink)"/>`);
+  o+=`<circle cx="${cx}" cy="${yh}" r="7" fill="var(--ink)"/><text x="${cx+13}" y="${yh+1}">Móc: ${f(r.F)} tấn</text>`;
+  o+=`<circle cx="${cx}" cy="${y0+19}" r="5" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="${cx+10}" y="${y0+24}">G</text>`;
+  const cap=n===1?'Cáp thẳng đứng':i.mode==='A'?`Góc cáp θ = ${f(i.A,1)}°`:n===3?`R = ${f(i.R)} m, H = ${f(r.H)} m`:`Lx = ${f(i.Lx)} m, H = ${f(r.H)} m`;
+  return o+`<text x="210" y="288" text-anchor="middle">${cap}</text></svg>`;
+}
+function run(){
+  const {i,bad}=read(), r=bad.length?{err:'Kiểm tra lại: '+bad.join('; ')+'.'}:calc(i);
+  $('more').hidden=!!r.err;
+  if(r.err){$('res').innerHTML=`<div class="msg no">${r.err}</div>`;return}
+  const L=r.legs[r.m]; let h=`<div class="big">${f(r.T)} tấn</div><p class="mut">${f(r.T*G,1)} kN. Mỗi nhánh cần WLL từ ${f(up(r.T,2))} tấn trở lên.</p>`;
+  if(r.minAng<30-1e-6) h+=`<div class="msg no"><b>Góc cáp ${f(r.minAng,1)}°, dưới 30°: không nên nâng.</b> Tăng chiều cao móc hoặc dùng dầm nâng.</div>`;
+  else if(r.minAng<45-1e-6) h+=`<div class="msg warn">Góc cáp ${f(r.minAng,1)}°, dưới 45°: lực căng tăng nhanh. Nên dùng cáp dài hơn.</div>`;
+  if(r.cap){const ok=r.util<=1+1e-9;h+=`<div class="msg ${ok?'ok':'no'}"><b>${ok?'Cáp đủ tải':'Cáp KHÔNG đủ tải'}</b>: dùng ${f(up(r.util*100,1),1)}% của ${f(r.cap)} tấn.${ok&&r.minAng<30-1e-6?' Góc cáp vẫn không đạt.':''}</div>`}
+  $('res').innerHTML=h; $('dia').innerHTML=draw(i,r);
+  const A=i.mode==='A'||i.n===1;
+  $('tab').innerHTML=`<table><thead><tr><th>Nhánh</th>${A?'':'<th>Dài (m)</th>'}<th>Góc</th><th>Đứng (t)</th><th>Căng (t)</th><th>Ngang (t)</th></tr></thead><tbody>${r.legs.map((l,j)=>`<tr class="${j===r.m?'max':''}"><td>${j+1}</td>${A?'':`<td>${f(l.len)}</td>`}<td>${f(l.ang,1)}°</td><td>${f(l.V)}</td><td>${f(l.T)}</td><td>${f(l.C)}</td></tr>`).join('')}</tbody></table>${i.n===4&&r.k>1?`<p class="mut" style="margin-top:10px">Mỗi hàng là trường hợp bất lợi của nhánh đó, đã nhân k = ${f(r.k)}. Vì vậy tổng cột Đứng lớn hơn tải tại móc.</p>`:''}`;
+  const st=[['Tải tại móc',`F = (W × kw + Wr) × DAF = (${f(i.W)} × ${f(i.kw)} + ${f(i.Wr)}) × ${f(i.daf)} = ${f(r.F)} tấn`],
+   [`Tải đứng của nhánh ${r.m+1}`,`V = F × tỷ lệ × k = ${f(r.F)} × ${f(L.share,4)} × ${f(r.k)} = ${f(L.V)} tấn`]];
+  if(!A) st.push(['Chiều dài và góc cáp',`l = √(a² + H²) = √(${f(L.h)}² + ${f(r.H)}²) = ${f(L.len)} m; sin θ = H / l = ${f(r.H/L.len,4)}; θ = ${f(L.ang,1)}°`]);
+  st.push(['Lực căng',`T = V / sin θ = ${f(L.V)} / ${f(Math.sin(L.ang*RAD),4)} = ${f(r.T)} tấn`]);
+  if(i.n>1) st.push(['Lực ngang ép vào vật',`N = V / tan θ = ${f(L.C)} tấn`]);
+  if(i.cap==='M') st.push(['WLL từ lực kéo đứt',`WLL = MBL × η / (SF × 9,80665) = ${f(i.mbl)} × ${f(i.eta)} / (${f(i.sf)} × 9,80665) = ${f(r.cap)} tấn`]);
+  if(r.cap) st.push(['Mức sử dụng',`T / WLL = ${f(r.T)} / ${f(r.cap)} = ${f(up(r.util*100,1),1)}%`]);
+  $('steps').innerHTML=st.map(s=>`<li>${s[0]}<div class="eq">${s[1]}</div></li>`).join('');
+}
+$('form').addEventListener('input',run); run();
+}
+</script>
+</body></html>
